@@ -3,7 +3,11 @@ name: Build Bentley's Fast Food & Useful Stuff (one mod, two DLLs)
 on:
   push:
     branches: [ main ]
+    tags: [ "v*" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -63,3 +67,22 @@ jobs:
           name: BentleysFastFood-FullMod-with-BusStopGuard
           path: dist
           if-no-files-found: error
+
+      - name: Create installable release ZIP with the mod folder at archive root
+        run: |
+          cd dist
+          zip -r ../BentleysFastFood-FullMod-with-BusStopGuard.zip "BentleyPlayz FastFoodUsefulStuff"
+          cd ..
+          unzip -Z1 BentleysFastFood-FullMod-with-BusStopGuard.zip | grep -qx 'BentleyPlayz FastFoodUsefulStuff/Code/manifest.json'
+          unzip -Z1 BentleysFastFood-FullMod-with-BusStopGuard.zip | grep -qx 'BentleyPlayz FastFoodUsefulStuff/Content/manifest.json'
+
+      - name: Publish versioned GitHub Release
+        if: success() && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Bentley's Fast Food & Useful Stuff ${{ github.ref_name }}
+          body: |
+            Complete one-folder SMAPI mod package with the original Code and Content manifests and both DLLs.
+          files: BentleysFastFood-FullMod-with-BusStopGuard.zip
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
